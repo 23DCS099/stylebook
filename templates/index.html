@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Face Detection</title>
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            margin-top: 40px;
+        }
+        
+        video,
+        canvas {
+            width: 480px;
+            height: 360px;
+            border: 2px solid black;
+            margin: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Face Detection Demo</h1>
+
+    <!-- Upload an Image -->
+    <h3>Upload an Image</h3>
+    <input type="file" id="imageUpload">
+    <button onclick="uploadImage()">Predict</button>
+    <pre id="output"></pre>
+
+    <!-- Webcam Live -->
+    <h3>Live Webcam</h3>
+    <video id="video" autoplay></video>
+    <canvas id="canvas"></canvas>
+    <button onclick="captureFrame()">Capture & Predict</button>
+    <pre id="webcamOutput"></pre>
+
+    <script>
+        // Image Upload
+        function uploadImage() {
+            const file = document.getElementById("imageUpload").files[0];
+            const formData = new FormData();
+            formData.append("file", file);
+
+            fetch("/predict", {
+                    method: "POST",
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById("output").innerText = JSON.stringify(data, null, 2);
+                });
+        }
+
+        // Webcam setup
+        const video = document.getElementById("video");
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+        navigator.mediaDevices.getUserMedia({
+            video: true
+        }).then(stream => {
+            video.srcObject = stream;
+        });
+
+        function captureFrame() {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => {
+                const formData = new FormData();
+                formData.append("file", blob, "webcam.jpg");
+
+                fetch("/predict", {
+                        method: "POST",
+                        body: formData
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        document.getElementById("webcamOutput").innerText = JSON.stringify(data, null, 2);
+                    });
+            }, "image/jpeg");
+        }
+    </script>
+</body>
+
+</html>
